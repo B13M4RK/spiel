@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>妖怪物語 - Yokai Monogatari</title>
+    <style>
+        @import url('[fonts.googleapis.com](https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&display=swap)');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Serif JP', serif;
+            background: #f4e4c1;
+            min-height: 100vh;
+            background-image: 
+                url("data:image/svg+xml,%3Csvg width='100' height='100' xmlns='[w3.org](http://www.w3.org/2000/svg)'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+        }
+        
+        .game-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .title-banner {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(to bottom, #8b0000, #5c0000);
+            border: 4px solid #2c1810;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        
+        .title-banner h1 {
+            color: #f4e4c1;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px #000;
+        }
+        
+        .title-banner p {
+            color: #d4c4a1;
+            font-size: 1.1em;
+            margin-top: 5px;
+        }
+        
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .game-area {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .map-container {
+            background: #e8d4a8;
+            border: 6px solid #2c1810;
+            border-radius: 5px;
+            padding: 15px;
+            position: relative;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.2);
+        }
+        
+        .map-title {
+            text-align: center;
+            font-size: 1.3em;
+            color: #2c1810;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #8b0000;
+            padding-bottom: 10px;
+        }
+        
+        .japan-map {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: linear-gradient(135deg, #c9e4ca 0%, #a8d5a8 50%, #87c487 100%);
+            border: 3px solid #5c4033;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .water {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(ellipse at 10% 50%, #6b9ac4 0%, transparent 30%),
+                radial-gradient(ellipse at 90% 30%, #6b9ac4 0%, transparent 25%),
+                radial-gradient(ellipse at 85% 80%, #6b9ac4 0%, transparent 20%);
+            pointer-events: none;
+        }
+        
+        .location {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: #f4e4c1;
+            border: 3px solid #2c1810;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8em;
+            transition: all 0.3s ease;
+            box-shadow: 2px 2px 8px rgba(0,0,0,0.3);
+        }
+        
+        .location:hover {
+            transform: scale(1.15);
+            box-shadow: 0 0 15px #8b0000;
+        }
+        
+        .location.current {
+            border-color: #8b0000;
+            box-shadow: 0 0 20px #8b0000;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 10px #8b0000; }
+            50% { box-shadow: 0 0 25px #8b0000; }
+        }
+        
+        .location-name {
+            position: absolute;
+            bottom: -22px;
+            font-size: 0.5em;
+            white-space: nowrap;
+            color: #2c1810;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px #f4e4c1;
+        }
+        
+        .player-marker {
+            position: absolute;
+            font-size: 1.5em;
+            transition: all 0.5s ease;
+            filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.5));
+            z-index: 10;
+            pointer-events: none;
+        }
+        
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .panel-box {
+            background: #e8d4a8;
+            border: 4px solid #2c1810;
+            border-radius: 5px;
+            padding: 15px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+        }
+        
+        .panel-title {
+            font-size: 1.1em;
+            color: #8b0000;
+            border-bottom: 2px solid #8b0000;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .stat {
+            background: #f4e4c1;
+            padding: 8px;
+            border: 2px solid #5c4033;
+            border-radius: 3px;
+            text-align: center;
+        }
+        
+        .stat-label {
+            font-size: 0.8em;
+            color: #5c4033;
+        }
+        
+        .stat-value {
+            font-size: 1.3em;
+            color: #8b0000;
+            font-weight: bold;
+        }
+        
+        .yokai-collection {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .yokai-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            background: #f4e4c1;
+            border: 2px solid #5c4033;
+            margin-bottom: 8px;
+            border-radius: 3px;
+        }
+        
+        .yokai-icon {
+            font-size: 1.8em;
+        }
+        
+        .yokai-info {
+            flex: 1;
+        }
+        
+        .yokai-name {
+            font-weight: bold;
+            color: #2c1810;
+        }
+        
+        .yokai-type {
+            font-size: 0.8em;
+            color: #5c4033;
+        }
+        
+        .encounter-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .encounter-modal.active {
+            display: flex;
+        }
+        
+        .encounter-content {
+            background: #f4e4c1;
+            border: 8px solid #2c1810;
+            border-radius: 10px;
+            padding: 30px;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(139,0,0,0.5);
+            animation: slideIn 0.5s ease;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .encounter-yokai {
+            font-size: 5em;
+            margin: 20px 0;
+            animation: float 2s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .encounter-name {
+            font-size: 1.8em;
+            color: #8b0000;
+            margin-bottom: 10px;
+        }
+        
+        .encounter-origin {
+            font-size: 0.9em;
+            color: #5c4033;
+            margin-bottom: 15px;
+        }
+        
+        .encounter-description {
+            color: #2c1810;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #e8d4a8;
+            border: 2px solid #5c4033;
+            border-radius: 5px;
+        }
+        
+        .encounter-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            font-family: 'Noto Serif JP', serif;
+            font-size: 1em;
+            border: 3px solid #2c1810;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-capture {
+            background: #8b0000;
+            color: #f4e4c1;
+        }
+        
+        .btn-capture:hover {
+            background: #a00000;
+            transform: scale(1.05);
+        }
+        
+        .btn-flee {
+            background: #5c4033;
+            color: #f4e4c1;
+        }
+        
+        .btn-flee:hover {
+            background: #7c5043;
+            transform: scale(1.05);
+        }
+        
+        .message-box {
+            background: #2c1810;
+            color: #f4e4c1;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            min-height: 60px;
+        }
+        
+        .empty-collection {
+            color: #5c4033;
+            font-style: italic;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .result-message {
+            font-size: 1.2em;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+        
+        .result-success {
+            background: #2e7d32;
+            color: white;
+        }
+        
+        .result-fail {
+            background: #c62828;
+            color: white;
+        }
+        
+        .instructions {
+            font-size: 0.9em;
+            color: #5c4033;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="title-banner">
+            <h1>妖怪物語</h1>
+            <p>Yokai Monogatari - Die Legende der Geister</p>
+        </div>
+        
+        <div class="game-area">
+            <div class="map-container">
+                <div class="map-title">🗾 Landkarte des alten Nippon</div>
+                <div class="japan-map" id="map">
+                    <div class="water"></div>
+                    <div class="player-marker" id="player">🥷</div>
+                </div>
+                <div class="message-box" id="messageBox">
+                    Willkommen, junger Wanderer! Klicke auf einen Ort, um dorthin zu reisen und Yokai zu entdecken.
+                </div>
+            </div>
+            
+            <div class="side-panel">
+                <div class="panel-box">
+                    <div class="panel-title">📊 Dein Status</div>
+                    <div class="stats">
+                        <div class="stat">
+                            <div class="stat-label">Gefangene Yokai</div>
+                            <div class="stat-value" id="capturedCount">0</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Begegnungen</div>
+                            <div class="stat-value" id="encounterCount">0</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Karma</div>
+                            <div class="stat-value" id="karmaPoints">100</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Rang</div>
+                            <div class="stat-value" id="playerRank">見習い</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="panel-box">
+                    <div class="panel-title">👹 Deine Yokai-Sammlung</div>
+                    <div class="yokai-collection" id="collection">
+                        <div class="empty-collection">Noch keine Yokai gefangen...</div>
+                    </div>
+                </div>
+                
+                <div class="panel-box">
+                    <div class="panel-title">📜 Anleitung</div>
+                    <div class="instructions">
+                        Reise durch das mittelalterliche Japan und begegne legendären Yokai aus alten Sagen. 
+                        Versuche sie zu fangen, aber sei gewarnt - mächtige Geister sind schwer zu bändigen!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="encounter-modal" id="encounterModal">
+        <div class="encounter-content">
+            <div id="encounterYokai" class="encounter-yokai">👹</div>
+            <div id="encounterName" class="encounter-name">Yokai Name</div>
+            <div id="encounterOrigin" class="encounter-origin">Herkunft</div>
+            <div id="encounterDescription" class="encounter-description">Beschreibung</div>
+            <div class="encounter-buttons" id="encounterButtons">
+                <button class="btn btn-capture" onclick="attemptCapture()">🎌 Fangen versuchen</button>
+                <button class="btn btn-flee" onclick="flee()">🏃 Fliehen</button>
+            </div>
+            <div id="resultMessage"></div>
+        </div>
+    </div>
+
+    <script>
+        // Echte Yokai aus japanischen Sagen
+        const yokaiDatabase = [
+            {
+                name: "Kappa",
+                kanji: "河童",
+                icon: "🐢",
+                type: "Wasser-Yokai",
+                origin: "Flüsse und Teiche in ganz Japan",
+                description: "Ein Wasserwesen mit einer Schale auf dem Kopf, die stets feucht sein muss. Kappa sind bekannt dafür, Menschen ins Wasser zu ziehen, aber sie sind auch höflich - eine Verbeugung zwingt sie, das Wasser aus ihrer Schale zu verlieren.",
+                difficulty: 40,
+                locations: ["kyoto", "edo", "osaka"]
+            },
+            {
+                name: "Tanuki",
+                kanji: "狸",
+                icon: "🦝",
+                type: "Gestaltwandler",
+                origin: "Wälder von Shikoku",
+                description: "Schelmische Marderhunde mit magischen Fähigkeiten. Sie können ihre Gestalt ändern und sind bekannt für ihre Tricks. In Sagen verwandeln sie Blätter in Gold, um Menschen zu täuschen.",
+                difficulty: 30,
+                locations: ["nara", "kyoto", "ise"]
+            },
+            {
+                name: "Kitsune",
+                kanji: "狐",
+                icon: "🦊",
+                type: "Fuchsgeist",
+                origin: "Inari-Schreine",
+                description: "Mystische Füchse, die mit dem Alter mehr Schwänze bekommen. Ein Kyubi-Kitsune mit neun Schwänzen besitzt unermessliche Macht. Sie dienen dem Reisgott Inari und können Segen oder Fluch bringen.",
+                difficulty: 60,
+                locations: ["ise", "kyoto", "nara"]
+            },
+            {
+                name: "Tengu",
+                kanji: "天狗",
+                icon: "👺",
+                type: "Bergdämon",
+                origin: "Berg Kurama bei Kyoto",
+                description: "Vogelartige Wesen mit langen Nasen oder Schnäbeln. Sie sind Meister der Kampfkünste und sollen den legendären Samurai Minamoto no Yoshitsune trainiert haben. Tengu beschützen heilige Berge.",
+                difficulty: 70,
+                locations: ["kyoto", "sendai", "aomori"]
+            },
+            {
+                name: "Oni",
+                kanji: "鬼",
+                icon: "👹",
+                type: "Dämon",
+                origin: "Die Unterwelt Jigoku",
+                description: "Furchterregende Dämonen mit Hörnern und Keulen. Sie bestrafen die Bösen in der Unterwelt, erscheinen aber auch auf der Erde. Am Setsubun-Fest werden sie mit Bohnen vertrieben.",
+                difficulty: 75,
+                locations: ["edo", "sendai", "aomori"]
+            },
+            {
+                name: "Yuki-Onna",
+                kanji: "雪女",
+                icon: "❄️",
+                type: "Schneegeist",
+                origin: "Schneeberge von Tohoku",
+                description: "Die Schneefrau erscheint in Schneestürmen als wunderschöne Frau in Weiß. Sie kann Wanderer erfrieren lassen, verschont aber manchmal jene, die ihr Herz berühren.",
+                difficulty: 65,
+                locations: ["sendai", "aomori"]
+            },
+            {
+                name: "Nekomata",
+                kanji: "猫又",
+                icon: "🐱",
+                type: "Katzen-Yokai",
+                origin: "Alte Häuser in Städten",
+                description: "Wenn eine Katze sehr alt wird, spaltet sich ihr Schwanz und sie wird zur Nekomata. Diese können auf zwei Beinen gehen, sprechen und sogar Tote beschwören.",
+                difficulty: 45,
+                locations: ["edo", "osaka", "kyoto"]
+            },
+            {
+                name: "Jorōgumo",
+                kanji: "絡新婦",
+                icon: "🕷️",
+                type: "Spinnen-Yokai",
+                origin: "Wasserfälle von Izu",
+                description: "Eine 400 Jahre alte Spinne, die sich in eine schöne Frau verwandeln kann. Sie lockt junge Männer an und spinnt sie in ihre Netze ein. Am Jōren-Wasserfall soll sie leben.",
+                difficulty: 55,
+                locations: ["edo", "osaka"]
+            },
+            {
+                name: "Noppera-bō",
+                kanji: "のっぺらぼう",
+                icon: "😶",
+                type: "Gesichtsloser Geist",
+                origin: "Einsame Straßen",
+                description: "Geister ohne Gesichtszüge. Sie erscheinen zunächst normal, doch wenn man genauer hinsieht, verschwinden ihre Gesichtszüge. Sie ernähren sich von der Angst ihrer Opfer.",
+                difficulty: 35,
+                locations: ["edo", "kyoto", "osaka", "nara"]
+            },
+            {
+                name: "Gashadokuro",
+                kanji: "がしゃどくろ",
+                icon: "💀",
+                type: "Riesen-Skelett",
+                origin: "Alte Schlachtfelder",
+                description: "Ein riesiges Skelett, entstanden aus den Knochen derer, die im Krieg oder durch Hunger starben. Es wandert nachts umher und jagt Reisende. Sein Kommen kündigt ein Klingeln in den Ohren an.",
+                difficulty: 85,
+                locations: ["sendai", "osaka", "edo"]
+            },
+            {
+                name: "Karakasa-Obake",
+                kanji: "唐傘お化け",
+                icon: "☂️",
+                type: "Tsukumogami",
+                origin: "Alte Lagerhäuser",
+                description: "Ein alter Regenschirm, der nach 100 Jahren zum Leben erwacht. Mit einem Auge und einem Bein hüpft er herum und erschreckt Menschen - meist harmlos, aber sehr lästig.",
+                difficulty: 20,
+                locations: ["kyoto", "nara", "ise", "osaka"]
+            },
+            {
+                name: "Rokurokubi",
+                kanji: "ろくろ首",
+                icon: "👩",
+                type: "Langhalsdämon",
+                origin: "Verfluchte Dörfer",
+                description: "Bei Tag normale Frauen, doch nachts streckt sich ihr Hals unnatürlich in die Länge. Manche wissen nicht einmal von ihrem Fluch und glauben, sie hätten nur lebhafte Träume.",
+                difficulty: 50,
+                locations: ["nara", "kyoto", "edo"]
+            },
+            {
+                name: "Namahage",
+                kanji: "なまはげ",
+                icon: "👺",
+                type: "Berg-Oni",
+                origin: "Oga-Halbinsel, Akita",
+                description: "Furchteinflößende Wesen, die am Neujahr von Haus zu Haus gehen. Sie fragen: 'Gibt es hier faule Kinder?' Trotz ihres Aussehens bringen sie Segen und vertreiben böse Geister.",
+                difficulty: 55,
+                locations: ["aomori", "sendai"]
+            },
+            {
+                name: "Baku",
+                kanji: "獏",
+                icon: "🐘",
+                type: "Traumfresser",
+                origin: "Das Reich der Träume",
+                description: "Wesen mit Elefantenrüssel, Tigerpfoten und Ochsenschwanz. Sie fressen Albträume! Ruft man 'Baku, friss meinen Traum!' nach einem Albtraum, kommt der Baku und verschlingt ihn.",
+                difficulty: 40,
+                locations: ["kyoto", "nara", "ise", "edo"]
+            },
+            {
+                name: "Nurarihyon",
+                kanji: "ぬらりひょん",
+                icon: "👴",
+                type: "Yokai-Anführer",
+                origin: "Unbekannt",
+                description: "Der mysteriöse Anführer aller Yokai. Er betritt unbemerkt Häuser, trinkt Tee und verhält sich wie der Hausherr. Niemand kann ihn hindern - er ist einfach zu selbstverständlich.",
+                difficulty: 90,
+                locations: ["kyoto", "edo"]
+            }
+        ];
+
+        // Orte auf der Karte
+        const locations = {
+            aomori: { name: "Aomori", kanji: "青森", icon: "🏔️", x: 75, y: 8 },
+            sendai: { name: "Sendai", kanji: "仙台", icon: "🏯", x: 78, y: 22 },
+            edo: { name: "Edo", kanji: "江戸", icon: "🏰", x: 72, y: 38 },
+            kyoto: { name: "Kyoto", kanji: "京都", icon: "⛩️", x: 52, y: 52 },
+            nara: { name: "Nara", kanji: "奈良", icon: "🦌", x: 58, y: 58 },
+            osaka: { name: "Osaka", kanji: "大阪", icon: "🌉", x: 48, y: 60 },
+            ise: { name: "Ise", kanji: "伊勢", icon: "🎌", x: 60, y: 52 }
+        };
+
+        // Spielzustand
+        let gameState = {
+            currentLocation: "kyoto",
+            capturedYokai: [],
+            encounters: 0,
+            karma: 100
+        };
+
+        let currentEncounter = null;
+
+        // Karte initialisieren
+        function initMap() {
+            const map = document.getElementById('map');
+            
+            for (const [id, loc] of Object.entries(locations)) {
+                const locDiv = document.createElement('div');
+                locDiv.className = 'location';
+                locDiv.id = `loc-${id}`;
+                locDiv.style.left = `${loc.x}%`;
+                locDiv.style.top = `${loc.y}%`;
+                locDiv.style.transform = 'translate(-50%, -50%)';
+                locDiv.innerHTML = `${loc.icon}<span class="location-name">${loc.kanji}</span>`;
+                locDiv.onclick = () => travelTo(id);
+                map.appendChild(locDiv);
+            }
+            
+            updatePlayerPosition();
+            updateUI();
+        }
+
+        // Spieler-Position aktualisieren
+        function updatePlayerPosition() {
+            const player = document.getElementById('player');
+            const loc = locations[gameState.currentLocation];
+            player.style.left = `${loc.x + 5}%`;
+            player.style.top = `${loc.y - 8}%`;
+            
+            document.querySelectorAll('.location').forEach(el => el.classList.remove('current'));
+            document.getElementById(`loc-${gameState.currentLocation}`).classList.add('current');
+        }
+
+        // Zu einem Ort reisen
+        function travelTo(locationId) {
+            if (locationId === gameState.currentLocation) {
+                showMessage(`Du bist bereits in ${locations[locationId].name} (${locations[locationId].kanji}).`);
+                return;
+            }
+            
+            gameState.currentLocation = locationId;
+            updatePlayerPosition();
+            
+            const loc = locations[locationId];
+            showMessage(`Du reist nach ${loc.name} (${loc.kanji})...`);
+            
+            // Zufällige Begegnung
+            setTimeout(() => {
+                if (Math.random() < 0.75) {
+                    triggerEncounter();
+                } else {
+                    showMessage(`${loc.name} ist ruhig. Die Geister scheinen heute zu ruhen...`);
+                }
+            }, 1000);
+        }
+
+        // Yokai-Begegnung auslösen
+        function triggerEncounter() {
+            const locationYokai = yokaiDatabase.filter(y => 
+                y.locations.includes(gameState.currentLocation) &&
+                !gameState.capturedYokai.find(c => c.name === y.name)
+            );
+            
+            if (locationYokai.length === 0) {
+                showMessage("Alle Yokai dieses Ortes wurden bereits gefangen! Reise weiter...");
+                return;
+            }
+            
+            currentEncounter = locationYokai[Math.floor(Math.random() * locationYokai.length)];
+            gameState.encounters++;
+            updateUI();
+            
+            showEncounterModal();
+        }
+
+        // Begegnungs-Dialog anzeigen
+        function showEncounterModal() {
+            document.getElementById('encounterYokai').textContent = currentEncounter.icon;
+            document.getElementById('encounterName').textContent = `${currentEncounter.name} (${currentEncounter.kanji})`;
+            document.getElementById('encounterOrigin').textContent = `${currentEncounter.type} • ${currentEncounter.origin}`;
+            document.getElementById('encounterDescription').textContent = currentEncounter.description;
+            document.getElementById('resultMessage').innerHTML = '';
+            document.getElementById('encounterButtons').style.display = 'flex';
+            document.getElementById('encounterModal').classList.add('active');
+        }
+
+        // Fangen versuchen
+        function attemptCapture() {
+            const successChance = 100 - currentEncounter.difficulty + (gameState.karma / 10);
+            const roll = Math.random() * 100;
+            const success = roll < successChance;
+            
+            document.getElementById('encounterButtons').style.display = 'none';
+            const resultDiv = document.getElementById('resultMessage');
+            
+            if (success) {
+                gameState.capturedYokai.push(currentEncounter);
+                gameState.karma += 10;
+                resultDiv.innerHTML = `<div class="result-message result-success">
+                    ✨ Erfolg! ${currentEncounter.name} wurde gefangen!<br>
+                    <small>+10 Karma</small>
+                </div>`;
+                showMessage(`${currentEncounter.name} ist nun Teil deiner Sammlung!`);
+            } else {
+                gameState.karma = Math.max(0, gameState.karma - 5);
+                resultDiv.innerHTML = `<div class="result-message result-fail">
+                    💨 ${currentEncounter.name} ist entkommen!<br>
+                    <small>-5 Karma</small>
+                </div>`;
+                showMessage(`${currentEncounter.name} entflieht in die Schatten...`);
+            }
+            
+            updateUI();
+            
+            setTimeout(() => {
+                document.getElementById('encounterModal').classList.remove('active');
+            }, 2500);
+        }
+
+        // Fliehen
+        function flee() {
+            document.getElementById('encounterModal').classList.remove('active');
+            showMessage("Du ziehst dich vorsichtig zurück...");
+        }
+
+        // Nachricht anzeigen
+        function showMessage(text) {
+            document.getElementById('messageBox').textContent = text;
+        }
+
+        // UI aktualisieren
+        function updateUI() {
+            document.getElementById('capturedCount').textContent = gameState.capturedYokai.length;
+            document.getElementById('encounterCount').textContent = gameState.encounters;
+            document.getElementById('karmaPoints').textContent = gameState.karma;
+            
+            // Rang berechnen
+            const ranks = [
+                { min: 0, name: "見習い", title: "Lehrling" },
+                { min: 3, name: "狩人", title: "Jäger" },
+                { min: 6, name: "退治師", title: "Exorzist" },
+                { min: 10, name: "陰陽師", title: "Onmyoji" },
+                { min: 15, name: "伝説", title: "Legende" }
+            ];
+            
+            const rank = ranks.reverse().find(r => gameState.capturedYokai.length >= r.min);
+            document.getElementById('playerRank').textContent = rank.name;
+            
+            // Sammlung aktualisieren
+            const collection = document.getElementById('collection');
+            if (gameState.capturedYokai.length === 0) {
+                collection.innerHTML = '<div class="empty-collection">Noch keine Yokai gefangen...</div>';
+            } else {
+                collection.innerHTML = gameState.capturedYokai.map(y => `
+                    <div class="yokai-item">
+                        <div class="yokai-icon">${y.icon}</div>
+                        <div class="yokai-info">
+                            <div class="yokai-name">${y.name} (${y.kanji})</div>
+                            <div class="yokai-type">${y.type}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Spiel starten
+        initMap();
+    </script>
+</body>
+</html>
